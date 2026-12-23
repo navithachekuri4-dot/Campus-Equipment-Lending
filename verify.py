@@ -1,0 +1,121 @@
+"""After Maven package, run python verify.py. Uses only the Python standard library."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from subprocess import Popen
+from urllib.request import Request, build_opener, ProxyHandler
+from urllib.error import HTTPError, URLError
+from contextlib import contextmanager
+import json
+import time
+import socket
+
+jar = next(Path("target").resolve().glob("*.jar"))
+client = build_opener(ProxyHandler({}))
+with socket.socket() as sock:
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+base = f"http://127.0.0.1:{port}/api/"
+checks = 0
+
+
+@contextmanager
+def running(folder):
+    with open("target/verify.log", "a") as log:
+        proc = Popen(["java", "-jar", str(jar), "--server.address=127.0.0.1",
+                      f"--server.port={port}", "--spring.profiles.active=default",
+                      "--spring.datasource.url=jdbc:h2:file:./testdesk"],
+                     cwd=folder, stdout=log, stderr=log)
+        try:
+            for _ in range(120):
+                if proc.poll() is not None:
+                    raise RuntimeError("Startup failed. See target/verify.log")
+                try:
+                    client.open(base + "profiles", timeout=3).close()
+                    break
+                except URLError:
+                    time.sleep(0.5)
+            else:
+                raise TimeoutError("Check target/verify.log")
+            yield
+        finally:
+            proc.terminate()
+            proc.wait(timeout=30)
+
+
+def call(method, path, expected=200, body=None):
+    global checks
+    data = json.dumps(body).encode() if body is not None else None
+    req = Request(base + path, data, {"Content-Type": "application/json"}, method=method)
+    try:
+        response = client.open(req, timeout=10)
+    except HTTPError as error:
+        response = error
+    with response:
+        raw = response.read()
+        assert response.status == expected, (method, path, response.status, raw)
+        print(method, path, expected)
+        checks += 1
+        if expected < 300:
+            return json.loads(raw)
+
+
+def get(path):
+    return call("GET", path)
+
+
+with TemporaryDirectory() as folder:
+    with running(folder):
+        profile = dict(name="Media Lab Lending Desk", email="media-desk@example.test",
+                       summary="Camera and audio equipment", tags=["media"])
+        desk = call("POST", "profiles", 201, profile)
+        owner = desk["id"]
+        by_owner = f"listings/by-owner/{owner}"
+        assert get(by_owner) == []
+        item = dict(name="Camera CAM-014", ownerId=owner, tags=["camera"],
+                    description="Mirrorless camera kit with battery and bag")
+        camera = call("POST", "listings", 201, item)
+        assert get(by_owner) == [camera]
+        call("POST", "profiles", 409, dict(profile, email=profile["email"].upper()))
+        call("POST", "listings", 404, dict(item, ownerId=999))
+        call("GET", "listings/by-owner/999", 404)
+        results = {}
+        for path, saved, original, field in [
+            ("profiles", desk, profile, "summary"),
+            ("listings", camera, item, "description")
+        ]:
+            single = f"{path}/{saved['id']}"
+            assert saved == dict(original, id=saved["id"])
+            assert get(path) == [saved] and get(single) == saved
+            search = path + "/search?tag="
+            assert get(search + saved["tags"][0].swapcase()) == [saved]
+            assert get(search + saved["tags"][0][:3]) == []
+            call("GET", search, 400)
+            call("GET", path + "/999", 404)
+            call("POST", path, 400, dict(original, name=" "))
+            call("PUT", single, 400, {"name": "Only one field"})
+            call("PATCH", single, 400, {"tags": None})
+            call("PATCH", single, 400, {"tags": [" "]})
+            full = dict(original, name="Studio " + original["name"], tags=["AV", "av"])
+            updated = call("PUT", single, 200, full)
+            assert updated == dict(full, tags=["av"], id=saved["id"])
+            change = {field: "Available at the editing suite"}
+            patched = call("PATCH", single, 200, change)
+            assert patched == dict(updated, **change)
+            assert get(search + "Av") == [patched]
+            results[single] = patched
+
+        second = call("POST", "profiles", 201, dict(profile, email="sound@example.test"))
+        call("PATCH", f"profiles/{second['id']}", 409, {"email": profile["email"]})
+        call("PATCH", single, 404, {"ownerId": 999})
+        assert get(single) == patched
+        moved = call("PATCH", single, 200, {"ownerId": second["id"]})
+        assert moved == dict(patched, ownerId=second["id"])
+        results[single] = moved
+        assert get(by_owner) == []
+
+    print("Restarting against the same database")
+    with running(folder):
+        for path, expected in results.items():
+            assert get(path) == expected
+        assert get(f"listings/by-owner/{second['id']}") == [moved]
+    print(f"PASS: {checks} HTTP checks including restart")
