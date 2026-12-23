@@ -3,19 +3,20 @@ package edu.sst.campusequipmentlending.dto;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import java.util.List;
+import jakarta.validation.constraints.*;
 
 public class EquipmentItemPatchRequest {
     @JsonSetter(nulls = Nulls.FAIL)
-    private String name;
+    @TrimmedSize(min = 2, max = 100) private String name;
 
     @JsonSetter(nulls = Nulls.FAIL)
-    private String description;
+    @TrimmedSize(min = 5, max = 1000) private String description;
 
     @JsonSetter(nulls = Nulls.FAIL)
-    private List<String> tags;
+    @Size(max = 10) private List<@NotBlank @TrimmedSize String> tags;
 
     @JsonSetter(nulls = Nulls.FAIL)
-    private Long ownerId;
+    @Positive private Long ownerId;
 
     public String name() { return name; }
     public String description() { return description; }

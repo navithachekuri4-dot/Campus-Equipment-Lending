@@ -8,8 +8,9 @@ import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-import static org.springframework.http.HttpStatus.*;
+import edu.sst.campusequipmentlending.exception.*;
+import org.springframework.data.domain.*;
+
 
 @Service
 @Transactional(readOnly = true)
@@ -24,36 +25,42 @@ public class EquipmentItemService {
         this.desks = desks;
     }
 
-    public List<EquipmentItemResponse> findAll() {
-        return records.findAll().stream().map(this::view).toList();
+    public EquipmentItemPageResponse findAll(int page, int size) {
+        return new EquipmentItemPageResponse(
+                records.findAll(Paging.request(page, size)).map(this::view));
     }
 
     private EquipmentItem require(Long id) {
-        return records.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+        Paging.checkId(id);
+        return records.findById(id).orElseThrow(() -> new EquipmentItemNotFoundException(id));
     }
 
     public EquipmentItemResponse findById(Long id) {
         return view(require(id));
     }
 
-    public List<EquipmentItemResponse> searchByTag(String tag) {
-        if (tag.isBlank()) throw new ResponseStatusException(BAD_REQUEST);
-        return records.findDistinctByTag(tag.strip()).stream().map(this::view).toList();
+    public EquipmentItemPageResponse searchByTag(String tag, int page, int size) {
+        if (tag == null || tag.isBlank() || tag.strip().length() > 40) throw new InvalidRequestException("Invalid request fields");
+        return new EquipmentItemPageResponse(
+                records.findDistinctByTag(tag.strip(), Paging.request(page, size)).map(this::view));
     }
 
     @Transactional
     public EquipmentItemResponse create(EquipmentItemCreateRequest body) {
+        if (body == null) throw new InvalidRequestException("Request body is required");
         return store(new EquipmentItem(), new EquipmentItemReplaceRequest(
                 body.name(), body.description(), body.tags(), body.ownerId()));
     }
 
     @Transactional
     public EquipmentItemResponse replace(Long id, EquipmentItemReplaceRequest body) {
+        if (body == null) throw new InvalidRequestException("Request body is required");
         return store(require(id), body);
     }
 
     @Transactional
     public EquipmentItemResponse patch(Long id, EquipmentItemPatchRequest body) {
+        if (body == null) throw new InvalidRequestException("Request body is required");
         EquipmentItem row = require(id);
         EquipmentItemResponse old = view(row);
         return store(row, new EquipmentItemReplaceRequest(
@@ -72,17 +79,20 @@ public class EquipmentItemService {
     }
 
     private edu.sst.campusequipmentlending.entity.LendingDeskProfile owner(Long id) {
-        return desks.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+        Paging.checkId(id);
+        return desks.findById(id).orElseThrow(() -> new LendingDeskProfileNotFoundException(id));
     }
 
-    public List<EquipmentItemResponse> findByOwnerId(Long ownerId) {
+    public EquipmentItemPageResponse findByOwnerId(Long ownerId, int page, int size) {
         owner(ownerId);
-        return records.findByOwner_Id(ownerId).stream().map(this::view).toList();
+        return new EquipmentItemPageResponse(
+                records.findByOwner_Id(ownerId, Paging.request(page, size)).map(this::view));
     }
 
     // Validate the entire merged state before changing a managed entity.
     private EquipmentItemResponse store(EquipmentItem row, EquipmentItemReplaceRequest body) {
-        if (!validator.validate(body).isEmpty()) throw new ResponseStatusException(BAD_REQUEST);
+        if (body == null) throw new InvalidRequestException("Request body is required");
+        if (!validator.validate(body).isEmpty()) throw new InvalidRequestException("Invalid request fields");
         row.setOwner(owner(body.ownerId()));
         row.setDescription(body.description().strip());
         row.setName(body.name().strip());

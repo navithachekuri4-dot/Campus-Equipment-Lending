@@ -16,7 +16,7 @@ public class LendingDeskProfile {
     @Column(nullable = false, unique = true, length = 254)
     private String email;
 
-    @Column(nullable = false, length = 800)
+    @Column(nullable = false, length = 1000)
     private String summary;
 
     @ElementCollection

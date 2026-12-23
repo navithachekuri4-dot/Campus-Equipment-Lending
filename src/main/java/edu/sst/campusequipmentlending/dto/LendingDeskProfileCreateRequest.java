@@ -4,7 +4,7 @@ import jakarta.validation.constraints.*;
 import java.util.List;
 
 public record LendingDeskProfileCreateRequest(
-        @NotBlank @Size(max = 120) String name,
+        @NotBlank @TrimmedSize(min = 2, max = 100) String name,
         @NotBlank @Email @Size(max = 254) String email,
-        @NotBlank @Size(max = 800) String summary,
-        @NotEmpty @Size(max = 20) List<@NotBlank @Size(max = 48) String> tags) {}
+        @NotBlank @TrimmedSize(min = 5, max = 1000) String summary,
+        @NotNull @Size(max = 10) List<@NotBlank @TrimmedSize String> tags) {}

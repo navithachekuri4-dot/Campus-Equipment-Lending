@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Campus Equipment Lending | Lab 02",
+    "name": "Campus Equipment Lending | Lab 03",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -43,7 +43,7 @@
       "name": "GET profiles (200)",
       "request": {
         "method": "GET",
-        "url": "{{base}}/profiles",
+        "url": "{{base}}/profiles?page=0&size=5",
         "header": []
       },
       "event": [
@@ -52,7 +52,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Page fields\", () => { const p=pm.response.json(); pm.expect(p).to.have.keys(\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"); pm.expect(p.size).to.equal(5); });"
             ]
           }
         }
@@ -62,7 +63,7 @@
       "name": "GET profiles/search?tag=MEDIA (200)",
       "request": {
         "method": "GET",
-        "url": "{{base}}/profiles/search?tag=MEDIA",
+        "url": "{{base}}/profiles/search?tag=MEDIA&page=0&size=5",
         "header": []
       },
       "event": [
@@ -71,7 +72,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Page fields\", () => { const p=pm.response.json(); pm.expect(p).to.have.keys(\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"); pm.expect(p.size).to.equal(5); });"
             ]
           }
         }
@@ -81,7 +83,7 @@
       "name": "GET profiles/search?tag=unmatched (200)",
       "request": {
         "method": "GET",
-        "url": "{{base}}/profiles/search?tag=unmatched",
+        "url": "{{base}}/profiles/search?tag=unmatched&page=0&size=5",
         "header": []
       },
       "event": [
@@ -90,7 +92,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Page fields\", () => { const p=pm.response.json(); pm.expect(p).to.have.keys(\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"); pm.expect(p.size).to.equal(5); });"
             ]
           }
         }
@@ -298,7 +301,7 @@
       "name": "GET listings (200)",
       "request": {
         "method": "GET",
-        "url": "{{base}}/listings",
+        "url": "{{base}}/listings?page=0&size=5",
         "header": []
       },
       "event": [
@@ -307,7 +310,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Page fields\", () => { const p=pm.response.json(); pm.expect(p).to.have.keys(\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"); pm.expect(p.size).to.equal(5); });"
             ]
           }
         }
@@ -317,7 +321,7 @@
       "name": "GET listings/search?tag=CAMERA (200)",
       "request": {
         "method": "GET",
-        "url": "{{base}}/listings/search?tag=CAMERA",
+        "url": "{{base}}/listings/search?tag=CAMERA&page=0&size=5",
         "header": []
       },
       "event": [
@@ -326,7 +330,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Page fields\", () => { const p=pm.response.json(); pm.expect(p).to.have.keys(\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"); pm.expect(p.size).to.equal(5); });"
             ]
           }
         }
@@ -336,7 +341,7 @@
       "name": "GET listings/search?tag=unmatched (200)",
       "request": {
         "method": "GET",
-        "url": "{{base}}/listings/search?tag=unmatched",
+        "url": "{{base}}/listings/search?tag=unmatched&page=0&size=5",
         "header": []
       },
       "event": [
@@ -345,7 +350,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Page fields\", () => { const p=pm.response.json(); pm.expect(p).to.have.keys(\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"); pm.expect(p.size).to.equal(5); });"
             ]
           }
         }
@@ -355,7 +361,7 @@
       "name": "GET listings/by-owner/{{deskId}} (200)",
       "request": {
         "method": "GET",
-        "url": "{{base}}/listings/by-owner/{{deskId}}",
+        "url": "{{base}}/listings/by-owner/{{deskId}}?page=0&size=5",
         "header": []
       },
       "event": [
@@ -364,7 +370,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Page fields\", () => { const p=pm.response.json(); pm.expect(p).to.have.keys(\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"); pm.expect(p.size).to.equal(5); });"
             ]
           }
         }
@@ -525,6 +532,96 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET profiles?page=-1 (400)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/profiles?page=-1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid parameter\", () => { pm.response.to.have.status(400); pm.expect(pm.response.json().errors).to.not.be.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET listings?size=101 (400)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/listings?size=101"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid parameter\", () => { pm.response.to.have.status(400); pm.expect(pm.response.json().errors).to.not.be.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET listings/search (400)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/listings/search"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid parameter\", () => { pm.response.to.have.status(400); pm.expect(pm.response.json().errors).to.not.be.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET profiles/0 (400)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/profiles/0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid parameter\", () => { pm.response.to.have.status(400); pm.expect(pm.response.json().errors).to.not.be.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET listings/by-owner/0 (400)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/listings/by-owner/0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid parameter\", () => { pm.response.to.have.status(400); pm.expect(pm.response.json().errors).to.not.be.empty; });"
             ]
           }
         }

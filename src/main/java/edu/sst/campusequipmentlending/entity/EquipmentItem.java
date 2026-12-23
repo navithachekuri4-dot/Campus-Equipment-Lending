@@ -13,7 +13,7 @@ public class EquipmentItem {
     @Column(nullable = false, length = 120)
     private String name;
 
-    @Column(nullable = false, length = 800)
+    @Column(nullable = false, length = 1000)
     private String description;
 
     @ElementCollection

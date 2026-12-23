@@ -8,8 +8,9 @@ import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-import static org.springframework.http.HttpStatus.*;
+import edu.sst.campusequipmentlending.exception.*;
+import org.springframework.data.domain.*;
+
 
 @Service
 @Transactional(readOnly = true)
@@ -22,36 +23,42 @@ public class LendingDeskProfileService {
         this.validator = validator;
     }
 
-    public List<LendingDeskProfileResponse> findAll() {
-        return records.findAll().stream().map(this::view).toList();
+    public LendingDeskProfilePageResponse findAll(int page, int size) {
+        return new LendingDeskProfilePageResponse(
+                records.findAll(Paging.request(page, size)).map(this::view));
     }
 
     private LendingDeskProfile require(Long id) {
-        return records.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+        Paging.checkId(id);
+        return records.findById(id).orElseThrow(() -> new LendingDeskProfileNotFoundException(id));
     }
 
     public LendingDeskProfileResponse findById(Long id) {
         return view(require(id));
     }
 
-    public List<LendingDeskProfileResponse> searchByTag(String tag) {
-        if (tag.isBlank()) throw new ResponseStatusException(BAD_REQUEST);
-        return records.findDistinctByTag(tag.strip()).stream().map(this::view).toList();
+    public LendingDeskProfilePageResponse searchByTag(String tag, int page, int size) {
+        if (tag == null || tag.isBlank() || tag.strip().length() > 40) throw new InvalidRequestException("Invalid request fields");
+        return new LendingDeskProfilePageResponse(
+                records.findDistinctByTag(tag.strip(), Paging.request(page, size)).map(this::view));
     }
 
     @Transactional
     public LendingDeskProfileResponse create(LendingDeskProfileCreateRequest body) {
+        if (body == null) throw new InvalidRequestException("Request body is required");
         return store(new LendingDeskProfile(), new LendingDeskProfileReplaceRequest(
                 body.name(), body.email(), body.summary(), body.tags()));
     }
 
     @Transactional
     public LendingDeskProfileResponse replace(Long id, LendingDeskProfileReplaceRequest body) {
+        if (body == null) throw new InvalidRequestException("Request body is required");
         return store(require(id), body);
     }
 
     @Transactional
     public LendingDeskProfileResponse patch(Long id, LendingDeskProfilePatchRequest body) {
+        if (body == null) throw new InvalidRequestException("Request body is required");
         LendingDeskProfile row = require(id);
         LendingDeskProfileResponse old = view(row);
         return store(row, new LendingDeskProfileReplaceRequest(
@@ -71,12 +78,13 @@ public class LendingDeskProfileService {
 
     // Validate the entire merged state before changing a managed entity.
     private LendingDeskProfileResponse store(LendingDeskProfile row, LendingDeskProfileReplaceRequest body) {
-        if (!validator.validate(body).isEmpty()) throw new ResponseStatusException(BAD_REQUEST);
+        if (body == null) throw new InvalidRequestException("Request body is required");
+        if (!validator.validate(body).isEmpty()) throw new InvalidRequestException("Invalid request fields");
 
         String email = body.email().toLowerCase(Locale.ROOT);
         if (records.findByEmailIgnoreCase(email)
                 .filter(other -> !other.getId().equals(row.getId())).isPresent()) {
-            throw new ResponseStatusException(CONFLICT);
+            throw new DuplicateLendingDeskProfileEmailException();
         }
         row.setEmail(email);
         row.setSummary(body.summary().strip());
@@ -90,7 +98,7 @@ public class LendingDeskProfileService {
             records.flush(); // Also catch simultaneous inserts of the same email.
             return view(row);
         } catch (DataIntegrityViolationException duplicate) {
-            throw new ResponseStatusException(CONFLICT, "Contact email already registered", duplicate);
+            throw new DuplicateLendingDeskProfileEmailException();
         }
     }
 }
